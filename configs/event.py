@@ -1,5 +1,6 @@
 from configs import config
 from database import data
+import discord
 import os
 
 
@@ -9,9 +10,9 @@ async def on_resumed():
 
 
 @config.client.event
-async def on_member_ban(member):
-    await data.delete_leaved_member(member)
-    await data.banned_member(member)
+async def on_member_ban(guild ,user):
+    await data.delete_member(user)
+    await data.banned_member(user)
 
 
 @config.client.event
@@ -26,11 +27,11 @@ async def on_message(message):
 
 @config.client.event
 async def on_member_join(member):
-    data.register_new_member(member)
-    member.add_roles(int(os.getenv("ID_ROLE_BLOSSOM")))
+    role = discord.Object(id=int(os.getenv("ID_ROLE_BLOSSOM")))
+    await data.register_new_member(member)
+    await member.add_roles(role)
 
 
 @config.client.event
 async def on_member_remove(member):
-    data.delete_leaved_member(member)
-
+    await data.delete_member(member)
