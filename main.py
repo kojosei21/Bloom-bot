@@ -1,5 +1,5 @@
 import os
-import discord
+import os
 from database import data
 from configs import config
 from configs import event
@@ -7,7 +7,7 @@ from configs import event
 
 @config.client.event
 async def on_ready():
-    GUILD = config.client.get_guild(int(os.getenv("GUILD_SERVER_TEST")))
+    GUILD = config.client.get_guild(int(os.getenv("GUILD_SERVER")))
     humans = len([m for m in GUILD.members if not m.bot])
 
     await data.setup_db(guild=GUILD)
