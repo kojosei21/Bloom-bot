@@ -12,7 +12,7 @@ async def get_bans(guild):
         async for ban in guild.bans():
             await conn.execute(
                 "INSERT OR IGNORE INTO banned (id, name) VALUES (?, ?)",
-                (ban.id, ban.name)
+                (ban.user.id, ban.user.name)
             )
             count += 1
 
