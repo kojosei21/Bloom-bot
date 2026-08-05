@@ -1,36 +1,37 @@
+from configs import config
+from database import data
 import discord
-from discord.ext import commands
 import os
-import dotenv
-
-dotenv.load_dotenv()
 
 
-TOKEN = os.getenv("TOKEN")
-INTENTS = discord.Intents.all()
-COMMAND_PREFIX = "!"
-
-client = commands.Bot(command_prefix=COMMAND_PREFIX,
-                      intents=INTENTS)
+@config.client.event
+async def on_resumed():
+    print("🔄 Bot reconnecté !")
 
 
-@client.command(name="deleteC")
-async def sync_test(ctx):
-    GUILD = discord.Object(id=int(os.getenv("GUILD_SERVER")))
-
-    client.tree.clear_commands(guild=GUILD)
-    client.tree.copy_global_to(guild=GUILD)
-    synced = await client.tree.sync(guild=GUILD)
-
-    await ctx.send(f"{len(synced)} commandes Supprimées !")
+@config.client.event
+async def on_member_ban(guild ,user):
+    await data.delete_member(user)
+    await data.banned_member(user)
 
 
-@client.command(name="sync")
-async def sync(ctx):
-    GUILD = discord.Object(id=int(os.getenv("GUILD_SERVER")))
+@config.client.event
+async def on_message(message):
 
-    client.tree.copy_global_to(guild=GUILD)
-    synced = await client.tree.sync(guild=GUILD)
+    if message.author == config.client.user:
+        return
+    
+    await config.client.process_commands(message)
+    await data.rewards_and_check(message.author)
 
-    await ctx.send(f"{len(synced)} commandes synchronisées !")
 
+@config.client.event
+async def on_member_join(member):
+    role = discord.Object(id=int(os.getenv("ID_ROLE_BLOSSOM_TEST")))
+    await data.register_new_member(member)
+    await member.add_roles(role)
+
+
+@config.client.event
+async def on_member_remove(member):
+    await data.delete_member(member)
