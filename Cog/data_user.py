@@ -35,28 +35,6 @@ class Data_user(commands.Cog):
             await interaction.followup.send(f"❌ Une erreur est survenue: `{e}`")
 
 
-    @app_commands.command(name="registerall", description="Register all members in database")
-    @app_commands.checks.has_permissions(administrator=True)
-    async def registerall(self, interaction: discord.Interaction):
-        await interaction.response.defer()
-
-        async with aiosqlite.connect("database/Blossom.db") as conn:
-
-            count = 0
-            for member in interaction.guild.members:
-                if not member.bot:
-                    await conn.execute(
-                        """INSERT INTO members (id, name, exp, expgain, expmult, level, levelcap) 
-                        VALUES (?, ?, 0, 1, 1, 0, 50)""",
-                        (member.id, member.name)
-                    )
-                    count += 1
-
-            await conn.commit()
-            await conn.close()
-
-            await interaction.followup.send(f"✅ Registered **{count}** members in database!")
-
 
     @app_commands.command(name="ping", description="Check bot latency")
     async def ping(self, interaction: discord.Interaction):
