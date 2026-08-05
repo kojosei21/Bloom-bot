@@ -5,12 +5,59 @@ from configs import config
 
 
 
-async def setup_db():
+async def get_bans(guild):
+    async with aiosqlite.connect("database/Blossom.db") as conn:
+        count = 0
+
+        async for ban in guild.bans():
+            await conn.execute(
+                "INSERT OR IGNORE INTO banned (id, name) VALUES (?, ?)",
+                (ban.id, ban.name)
+            )
+            count += 1
+
+        await conn.commit()
+
+        print(f"✅ Registered {count} members Banned in database!")
+
+async def get_member(guild):
+    async with aiosqlite.connect("database/Blossom.db") as conn:
+        count = 0
+        for member in guild.members:
+            if not member.bot:
+                await conn.execute(
+                    """INSERT OR IGNORE INTO members (id, name, exp, expgain, expmult, level, levelcap) 
+                    VALUES (?, ?, 0, 1, 1, 0, 50)""",
+                    (member.id, member.name)
+                )
+                count += 1
+
+            await conn.commit()
+
+        print(f"✅ Registered {count} members in database!")
+
+async def get_roles(guild):
+    async with aiosqlite.connect("database/Blossom.db") as conn:
+        count = 0
+
+        for role in guild.roles:
+            await conn.execute(
+                "INSERT OR IGNORE INTO roles (id, name) VALUES (?, ?)",
+                (role.id, role.name)
+            )
+            count += 1
+
+        await conn.commit()
+
+        print(f"✅ Registered {count} Roles in database!")
+
+
+async def setup_db(guild):
     async with aiosqlite.connect("database/Blossom.db") as conn:
 
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS members (
-                id INTERGER NOT NULL,
+                id INTEGER NOT NULL,
                 name TEXT NOT NULL,
                 exp INTEGER NOT NULL,
                 expgain INTEGER NOT NULL,
@@ -22,17 +69,21 @@ async def setup_db():
 
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS banned (
-                id INTERGER NOT NULL,
+                id INTEGER NOT NULL,
                 name TEXT NOT NULL
             )
         """)
 
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS roles (
-                id INTERGER NOT NULL,
+                id INTEGER NOT NULL,
                 name TEXT NOT NULL
             )
         """)
+
+    await get_member(guild)
+    await get_bans(guild)
+    await get_roles(guild)
 
     print("database initialisé !")
 
@@ -114,25 +165,19 @@ async def register_new_member(member):
     async with aiosqlite.connect("database/Blossom.db") as conn:
         await conn.execute(f"INSERT INTO members (id, name, exp, expgain, expmult, level, levelcap) VALUES (?, ?, 0, 1, 1, 0, 50)",
                     (member.id, member.name))
-        conn.commit()
-
-async def delete_leaved_member(member):
-    async with aiosqlite.connect("database/Blossom.db") as conn:
-        await conn.execute("DELETE FROM members WHERE id = ?",
-                    (member.id))
-        conn.commit()
+        await conn.commit()
 
 async def delete_member(member):
     async with aiosqlite.connect("database/Blossom.db") as conn:
         await conn.execute("DELETE FROM members WHERE id = ?",
                         (member.id,))
-        conn.commit()
+        await conn.commit()
 
 async def banned_member(member):
     async with aiosqlite.connect("database/Blossom.db") as conn:
             await conn.execute("INSERT INTO banned (id, name) VALUES (?, ?)",
                             (member.id, member.name))
-            conn.commit()
+            await conn.commit()
 
 
 
